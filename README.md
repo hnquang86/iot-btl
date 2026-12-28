@@ -71,6 +71,7 @@ Giao diện: http://127.0.0.1:8088. Chi tiết: [docs/GATEWAY.md](docs/GATEWAY.m
 - Kiểm thử giao thức: `cd firmware/test && g++ -std=c++17 -I../shared test_protocol.cpp -o test_protocol && ./test_protocol`
 - Kiểm thử gateway: `python -m unittest firmware/test/test_gateway.py`
 - Mô phỏng (Linux): `firmware/test/host/` chạy mã CoreIOT, bộ điều khiển quạt và mô hình thật với cảm biến giả lập.
+- So sánh chế độ AI và AUTO (Linux): `python firmware/test/so_sanh_che_do.py --sim firmware/test/host/sim-1.0.0 --ket-qua kq/r.json`
 - Đo số liệu cho báo cáo: `.venv\Scripts\python tools\do_dac.py --user <email>`
 - Huấn luyện lại mô hình: [ai/HUONG_DAN.md](ai/HUONG_DAN.md)
 

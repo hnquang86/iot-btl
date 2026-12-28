@@ -120,11 +120,15 @@ int main(int argc, char **argv)
     std::thread(task_fan, &ctx).detach();
     std::thread(task_coreiot, &ctx).detach();
 
-    float t = 28.6f, h = 71.0f;
+    // Điều kiện phòng có thể đổi bằng biến môi trường để so sánh các chế độ quạt.
+    const auto env = [](const char *name, float value) { const char *text = getenv(name); return text ? strtof(text, nullptr) : value; };
+    const float hotT = env("SIM_T_NONG", 30.6f), hotH = env("SIM_H_NONG", 74.0f);
+    const float coolT = env("SIM_T_MAT", 27.6f), coolH = env("SIM_H_MAT", 68.0f);
+    float t = env("SIM_T0", 28.6f), h = env("SIM_H0", 71.0f);
     for (int i = 1; i <= samples; ++i) {
         const float phase = static_cast<float>(i) / samples;
-        t += ((fan_commanded_on() ? 27.6f : 30.6f) - t) * 0.03f;
-        h += ((fan_commanded_on() ? 68.0f : 74.0f) - h) * 0.03f;
+        t += ((fan_commanded_on() ? coolT : hotT) - t) * 0.03f;
+        h += ((fan_commanded_on() ? coolH : hotH) - h) * 0.03f;
         const float noise = 0.04f * std::sin(i * 1.7f);
         float rt = t + 0.6f, rh = h - 1.5f;
         // Cảm biến của node từ xa treo ở giá trị cũ: vẫn gửi đều nên chỉ AI trên gateway nhận ra được.
