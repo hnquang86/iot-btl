@@ -74,12 +74,12 @@ Giao diện: http://127.0.0.1:8088. Chi tiết: [docs/GATEWAY.md](docs/GATEWAY.m
 - Đo số liệu cho báo cáo: `.venv\Scripts\python tools\do_dac.py --user <email>`
 - Huấn luyện lại mô hình: [ai/HUONG_DAN.md](ai/HUONG_DAN.md)
 
-## Nguồn kế thừa
+## Dự án nền
 
-Dự án phát triển từ [SangNguyen-232/IoT-Env-Monitor](https://github.com/SangNguyen-232/IoT-Env-Monitor)
-(MIT License, © 2026 Văn Sang), xem [LICENSE](LICENSE).
+Bài tập lớn phát triển tiếp từ [SangNguyen-232/IoT-Env-Monitor](https://github.com/SangNguyen-232/IoT-Env-Monitor)
+do Văn Sang và Hồ Nhật Quảng cùng thực hiện trước đó (MIT License, xem [LICENSE](LICENSE)).
 
-- **Kế thừa:** đọc cảm biến, LCD, điều khiển quạt, webserver nội bộ, mô hình TinyML và script huấn luyện.
+- **Đã có:** đọc cảm biến, LCD, điều khiển quạt, webserver nội bộ, mô hình TinyML và script huấn luyện.
 - **Bổ sung:** kết nối CoreIOT (MQTT, RPC, attribute, gửi bù), OTA qua CoreIOT, node cảm biến ESP-NOW,
   IoT Gateway, RuleChain, dashboard, cảnh báo, công cụ thu dữ liệu và đo đạc. Phần này được viết với sự hỗ trợ của Claude (Anthropic).
 - **Loại bỏ:** server Node.js, PostgreSQL và Cloudflare của dự án gốc.
