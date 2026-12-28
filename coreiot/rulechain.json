@@ -314,9 +314,99 @@
           "description": ""
         },
         "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Kết quả AI gateway?",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return msg.anomaly != null;",
+          "tbelScript": "return msg.anomaly != null;"
+        },
+        "additionalInfo": {
+          "layoutX": 468,
+          "layoutY": 680,
+          "description": "Bản tin có trường anomaly"
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Có bất thường?",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return msg.anomaly == true;",
+          "tbelScript": "return msg.anomaly == true;"
+        },
+        "additionalInfo": {
+          "layoutX": 741,
+          "layoutY": 680,
+          "description": ""
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
+        "name": "Tạo cảnh báo AI",
+        "configuration": {
+          "alarmType": "AI phát hiện dữ liệu bất thường",
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "return {score: msg.anomaly_score, reason: msg.anomaly_reason};",
+          "alarmDetailsBuildTbel": "return {score: msg.anomaly_score, reason: msg.anomaly_reason};",
+          "severity": "MAJOR",
+          "propagate": false,
+          "propagateToOwner": false,
+          "propagateToTenant": false,
+          "useMessageAlarmData": false,
+          "overwriteAlarmDetails": false,
+          "dynamicSeverity": false,
+          "relationTypes": []
+        },
+        "additionalInfo": {
+          "layoutX": 1014,
+          "layoutY": 640,
+          "description": ""
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbClearAlarmNode",
+        "name": "Xóa cảnh báo AI",
+        "configuration": {
+          "alarmType": "AI phát hiện dữ liệu bất thường",
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "return {};",
+          "alarmDetailsBuildTbel": "return {};"
+        },
+        "additionalInfo": {
+          "layoutX": 1014,
+          "layoutY": 720,
+          "description": ""
+        },
+        "configurationVersion": 0
       }
     ],
     "connections": [
+      {
+        "fromIndex": 4,
+        "toIndex": 18,
+        "type": "True"
+      },
+      {
+        "fromIndex": 18,
+        "toIndex": 19,
+        "type": "True"
+      },
+      {
+        "fromIndex": 19,
+        "toIndex": 20,
+        "type": "True"
+      },
+      {
+        "fromIndex": 19,
+        "toIndex": 21,
+        "type": "False"
+      },
       {
         "fromIndex": 0,
         "toIndex": 1,

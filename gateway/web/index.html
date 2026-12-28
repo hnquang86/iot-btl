@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IoT Gateway</title>
+<style>
+:root{--ink:#17252a;--mute:#5d6f75;--line:#d9e2e4;--bg:#f3f6f6;--card:#fff;--brand:#03707f;--hot:#c2410c;--cool:#1d5fa8;--bad:#b42318;--ok:#18794e;--warn:#9a5b00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}
+h1{font-size:20px;margin:0;margin-right:auto}h2{font-size:15px;margin:0 0 10px}
+.stat{color:var(--mute);font-size:14px}.stat b{color:var(--ink);font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#a9b6b9;margin-right:6px}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}
+main{max-width:1280px;margin:0 auto;padding:18px 24px;display:grid;gap:16px;grid-template-columns:repeat(12,1fr)}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.node{grid-column:span 4}.wide{grid-column:span 8}.side{grid-column:span 4}.full{grid-column:span 12}
+.pair{display:flex;gap:28px;align-items:baseline}.big{font-size:32px;font-weight:600;font-variant-numeric:tabular-nums}.unit{font-size:16px;color:var(--mute);margin-left:3px}
+.meta{color:var(--mute);font-size:13.5px;margin-top:6px}
+.alert{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 14px;cursor:pointer;color:var(--ink)}
+button:hover{border-color:var(--brand)}button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}button:disabled{opacity:.5;cursor:default}
+svg{display:block;width:100%;height:auto}svg text{font-size:12px;fill:var(--mute)}
+.legend{display:flex;gap:18px;font-size:13.5px;color:var(--mute);margin-bottom:6px;flex-wrap:wrap}.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--mute);font-weight:500}th,td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.critical{color:var(--bad);font-weight:600}.warning{color:var(--warn);font-weight:600}
+.scroll{max-height:380px;overflow:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}.top h2{margin:0}a{color:var(--brand)}
+@media(max-width:900px){.node,.wide,.side{grid-column:span 12}main{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>IoT Gateway</h1>
+  <span class="stat"><span class="dot" id="cloudDot"></span><span id="cloud">CoreIOT</span></span>
+  <span class="stat">Đã nhận <b id="received">0</b></span>
+  <span class="stat">Đã gửi lên <b id="forwarded">0</b></span>
+  <span class="stat">Chờ gửi <b id="backlog">0</b></span>
+</header>
+<main>
+  <section class="node" id="mainCard"><h2><span class="dot" id="mainDot"></span>Node trung tâm</h2><div class="pair"><span class="big" id="t">--</span><span class="big" id="h">--</span></div><div class="meta" id="mainMeta">Chưa có dữ liệu</div></section>
+  <section class="node" id="remoteCard"><h2><span class="dot" id="remoteDot"></span>Node từ xa (ESP-NOW)</h2><div class="pair"><span class="big" id="rt">--</span><span class="big" id="rh">--</span></div><div class="meta" id="remoteMeta">Chưa có dữ liệu</div></section>
+  <section class="node" id="aiCard"><h2>AI phát hiện bất thường</h2><div class="big" id="ai">--</div><div class="meta" id="aiMeta">Cần 12 mẫu của cả hai node</div></section>
+  <section class="wide">
+    <div class="top"><h2>Nhiệt độ</h2><div class="row" style="margin:0" id="ranges"><button data-m="5">5 phút</button><button data-m="15" aria-pressed="true">15 phút</button><button data-m="60">1 giờ</button></div></div>
+    <div class="legend"><span><i style="background:var(--hot)"></i>Node trung tâm</span><span><i style="background:var(--cool)"></i>Node từ xa</span><span><i style="background:#c9dfe2;height:10px"></i>Quạt bật</span></div>
+    <svg id="chart" viewBox="0 0 800 260" role="img" aria-label="Biểu đồ nhiệt độ hai node"></svg>
+  </section>
+  <section class="side">
+    <h2>Điều khiển quạt</h2>
+    <div class="row"><button id="on" data-fan="true">Bật</button><button id="off" data-fan="false">Tắt</button></div>
+    <h2>Chế độ</h2>
+    <div class="row" id="modes"><button data-mode="AI">AI</button><button data-mode="AUTO">AUTO</button><button data-mode="SHADOW">SHADOW</button><button data-mode="MANUAL">MANUAL</button></div>
+    <div class="meta" id="fanMeta">Điều khiển qua mạng nội bộ, dùng được cả khi mất Internet.</div>
+    <div class="meta" id="result" role="status"></div>
+  </section>
+  <section class="full"><div class="top"><h2>Sự kiện đã ghi nhận</h2><a href="/api/events.csv">Tải CSV</a></div><div class="scroll"><table><thead><tr><th>Thời gian</th><th>Thiết bị</th><th>Nội dung</th></tr></thead><tbody id="events"></tbody></table></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let device=null,state={},points=[],minutes=15;
+const num=(v,u)=>typeof v==='number'?v.toFixed(1).replace('.',',')+'<span class="unit">'+u+'</span>':'--';
+const dot=(id,ok)=>$(id).className='dot '+(ok===null?'':ok?'ok':'bad');
+function summary(s){dot('cloudDot',s.cloud_enabled?s.cloud:null);$('cloud').textContent=!s.cloud_enabled?'Chạy độc lập, chưa cấu hình CoreIOT':s.cloud?'Đã nối CoreIOT':'Mất kết nối CoreIOT';for(const k of['received','forwarded','backlog'])$(k).textContent=s[k].toLocaleString('vi-VN')}
+function render(){const s=state[device];if(!s)return;const v=s.values,ai=s.ai;
+ dot('mainDot',s.online);$('t').innerHTML=num(v.temperature,'°C');$('h').innerHTML=num(v.humidity,'%');
+ $('mainMeta').textContent=!s.online?'Mất kết nối':v.sensor_ok===false?'Lỗi cảm biến':v.ai_class?`TinyML dự báo sau 30 giây: ${v.ai_class}`:'Đang chờ đủ mẫu cho TinyML';
+ const r=v.remote_online;dot('remoteDot',!!r);$('rt').innerHTML=r?num(v.remote_temperature,'°C'):'--';$('rh').innerHTML=r?num(v.remote_humidity,'%'):'--';
+ $('remoteMeta').textContent=!r?'Mất liên lạc':v.remote_rssi?`RSSI ${v.remote_rssi} dBm, mất mẫu ${(v.remote_loss_pct||0).toFixed(2)}%`:'Đang liên lạc';
+ const bad=!!(ai&&ai.anomaly);$('aiCard').classList.toggle('alert',bad);$('ai').textContent=!ai?'Đang gom mẫu':bad?'Bất thường':'Bình thường';$('ai').style.color=bad?'var(--bad)':'';
+ $('aiMeta').textContent=!ai?'Cần 12 mẫu của cả hai node':(bad?ai.reason.charAt(0).toUpperCase()+ai.reason.slice(1)+'. ':'')+`Điểm ${ai.score.toFixed(2).replace('.',',')}, ngưỡng ${ai.threshold.toFixed(2).replace('.',',')}`;
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===v.fan_mode));
+ $('on').setAttribute('aria-pressed',v.fan_on===true);$('off').setAttribute('aria-pressed',v.fan_on===false);
+ document.querySelectorAll('[data-mode],[data-fan]').forEach(b=>b.disabled=!s.online);
+ $('fanMeta').textContent=v.cloud_vent?'Quạt đang chạy theo yêu cầu của server.':'Điều khiển qua mạng nội bộ, dùng được cả khi mất Internet.'}
+function draw(){const W=800,H=260,L=42,R=10,T=8,B=26,end=Date.now(),start=end-minutes*6e4,p=points.filter(q=>q.ts>=start);
+ const vals=p.flatMap(q=>[q.temperature,q.remote_temperature]).filter(x=>typeof x==='number');if(!vals.length){$('chart').innerHTML='<text x="400" y="130" text-anchor="middle">Chưa có dữ liệu</text>';return}
+ let lo=Math.floor(Math.min(...vals)-.5),hi=Math.ceil(Math.max(...vals)+.5);const x=t=>L+(t-start)/(end-start)*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);let out='';
+ for(let i=0;i<p.length;i++)if(p[i].fan_on){const a=x(p[i].ts),b=i+1<p.length?x(Math.min(p[i+1].ts,p[i].ts+15000)):a+2;out+=`<rect x="${a}" y="${T}" width="${Math.max(.5,b-a+.3)}" height="${H-T-B}" fill="#c9dfe2"/>`}
+ const step=Math.max(1,Math.ceil((hi-lo)/5));for(let v=lo;v<=hi;v+=step)out+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3eaec"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}°</text>`;
+ for(let i=0;i<=5;i++){const t=start+(end-start)*i/5;out+=`<text x="${x(t)}" y="${H-6}" text-anchor="${i===0?'start':i===5?'end':'middle'}">${new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</text>`}
+ for(const[k,c]of[['temperature','#c2410c'],['remote_temperature','#1d5fa8']]){let d='',last=0;for(const q of p){if(typeof q[k]!=='number'){last=0;continue}d+=(last&&q.ts-last<20000?'L':'M')+x(q.ts).toFixed(1)+' '+y(q[k]).toFixed(1);last=q.ts}out+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="2"/>`}
+ $('chart').innerHTML=out}
+function event(e,top){const tr=document.createElement('tr');for(const[i,c]of[new Date(e.ts).toLocaleTimeString('vi-VN'),e.device,e.message].entries()){const td=document.createElement('td');td.textContent=c;if(i===2&&e.level!=='info')td.className=e.level;tr.append(td)}top?$('events').prepend(tr):$('events').append(tr);while($('events').children.length>300)$('events').lastChild.remove()}
+async function history(){points=await(await fetch(`/api/history?device=${encodeURIComponent(device)}&minutes=${minutes}`)).json();draw()}
+async function control(action,value){$('result').textContent='Đang gửi…';try{const r=await(await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device,action,value})})).json();$('result').textContent=r.ok?'Thiết bị đã nhận lệnh.':'Không thực hiện được: '+(r.error||'lỗi')}catch(e){$('result').textContent='Không liên lạc được với gateway.'}}
+document.querySelectorAll('[data-fan]').forEach(b=>b.onclick=()=>control('fan',b.dataset.fan==='true'));document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>control('mode',b.dataset.mode));
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{minutes=+b.dataset.m;document.querySelectorAll('[data-m]').forEach(o=>o.setAttribute('aria-pressed',o===b));history()});
+function connect(){const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+ ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.type==='init'){state=d.devices;device=device||Object.keys(state)[0];summary(d.summary);$('events').innerHTML='';d.events.forEach(e=>event(e));render();history()}
+ if(d.type==='state'){state[d.device]=d.state;summary(d.summary);if(d.device===device){const v=d.state.values,n=points.at(-1);if(d.state.ts&&(!n||n.ts!==d.state.ts))points.push({ts:d.state.ts,...v});if(points.length>3000)points.shift();render();draw()}}
+ if(d.type==='event')event(d.event,true);if(d.type==='summary')summary(d.summary)};
+ ws.onclose=()=>{$('cloud').textContent='Mất kết nối với gateway, đang thử lại';dot('cloudDot',false);setTimeout(connect,2000)}}
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Sao chép thành config.toml rồi điền token. config.toml không được đưa lên GitHub.
+
+[coreiot]
+host = "app.coreiot.io"
+port = 1883
+# Token của thiết bị IOT-ENV-GATEWAY (đã bật "Là Gateway" trên CoreIOT). Để trống thì gateway chạy độc lập.
+token = ""
+
+[local]
+mqtt_host = "0.0.0.0"      # YoloUNO kết nối vào đây
+mqtt_port = 1883
+web_host = "127.0.0.1"     # đổi thành 0.0.0.0 nếu muốn mở giao diện từ máy khác cùng mạng (không có đăng nhập)
+web_port = 8088
+database = "gateway.db"
+
+# Mỗi thiết bị cục bộ có token riêng, tự đặt. Token này điền vào secrets.h (hoặc trang WiFi) của mạch,
+# còn máy chủ CoreIOT trên mạch thì đổi thành địa chỉ IP của máy chạy gateway.
+[[devices]]
+name = "IOT-ENV-MAIN"
+profile = "IOT-ENV"
+token = "doi-token-noi-bo"

@@ -1,0 +1,5 @@
+aiohttp>=3.10,<4
+paho-mqtt>=2.1,<3
+numpy>=1.26
+scikit-learn==1.9.1  # phải trùng phiên bản đã tạo model.joblib; đổi phiên bản thì chạy lại train_detector.py
+joblib>=1.4

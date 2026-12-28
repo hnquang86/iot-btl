@@ -24,6 +24,9 @@ CHAIN = "IOT-ENV RuleChain"
 DASHBOARD = "Giám sát môi trường và quạt thông gió"
 ALARM_HEAT = "Chỉ số nóng vượt ngưỡng"
 ALARM_OFFLINE = "Thiết bị mất kết nối"
+ALARM_AI = "AI phát hiện dữ liệu bất thường"
+GATEWAY = "IOT-ENV-GATEWAY"
+REMOTE_PROFILE = "IOT-ENV-REMOTE"
 
 SERVER_ATTRIBUTES = {"hi_on": 41, "hi_off": 39, "auto_vent": True}
 SHARED_ATTRIBUTES = {"fan_temp_on": 30, "fan_temp_off": 28, "fan_humi_on": 75, "fan_humi_off": 70,
@@ -179,6 +182,16 @@ def build_chain_metadata(api: Api) -> dict:
          **details("return {};"))
     node("Xóa cảnh báo mất kết nối", "TbClearAlarmNode", 468, 560, alarmType=ALARM_OFFLINE, **details("return {};"))
 
+    node("Kết quả AI gateway?", "TbJsFilterNode", 468, 680, "Bản tin có trường anomaly", **script("return msg.anomaly != null;"))
+    node("Có bất thường?", "TbJsFilterNode", 741, 680, **script("return msg.anomaly == true;"))
+    node("Tạo cảnh báo AI", "TbCreateAlarmNode", 1014, 640, alarmType=ALARM_AI, severity="MAJOR",
+         **details("return {score: msg.anomaly_score, reason: msg.anomaly_reason};"))
+    node("Xóa cảnh báo AI", "TbClearAlarmNode", 1014, 720, alarmType=ALARM_AI, **details("return {};"))
+
+    link("Dữ liệu còn mới?", "Kết quả AI gateway?", "True")
+    link("Kết quả AI gateway?", "Có bất thường?", "True")
+    link("Có bất thường?", "Tạo cảnh báo AI", "True")
+    link("Có bất thường?", "Xóa cảnh báo AI", "False")
     link("Phân loại bản tin", "Lưu telemetry", "Post telemetry")
     link("Phân loại bản tin", "Lưu attribute", "Post attributes")
     link("Phân loại bản tin", "Gửi lệnh xuống thiết bị", "RPC Request to Device")
@@ -305,6 +318,8 @@ def build_dashboard(api: Api) -> dict:
         config["alarmSource"].update(type="entity", entityAliasId=alias, name="alarms")
         config["title"] = config["settings"]["alarmsTitle"] = "Cảnh báo"
     add("alarms", "alarm_widgets.alarms_table", (12, 13, 12, 6), "Cảnh báo", tweak=alarms)
+    chart("anomaly", "Điểm bất thường do AI trên gateway chấm", (0, 19, 24, 5), [
+        key("anomaly_score", "Điểm bất thường", "#6741d9", None, 2)], 2)
 
     configuration = {
         "description": "BTL IoT", "widgets": widgets,
@@ -340,7 +355,7 @@ def setup_notification(api: Api, chain_id: dict) -> None:
     if not rule:
         api("POST", "/api/notification/rule", {
             "name": "IOT-ENV cảnh báo", "enabled": True, "templateId": template["id"], "triggerType": "ALARM",
-            "triggerConfig": {"triggerType": "ALARM", "alarmTypes": [ALARM_HEAT, ALARM_OFFLINE], "alarmSeverities": None,
+            "triggerConfig": {"triggerType": "ALARM", "alarmTypes": [ALARM_HEAT, ALARM_OFFLINE, ALARM_AI], "alarmSeverities": None,
                               "notifyOn": ["CREATED", "CLEARED"], "clearRule": None},
             "recipientsConfig": {"triggerType": "ALARM", "escalationTable": {"0": [target["id"]["id"]]}}})
 
@@ -406,6 +421,14 @@ def main() -> int:
         "name": DEVICE, "label": "Node trung tâm YoloUNO", "deviceProfileId": profile["id"]})
     device_id = device["id"]["id"]
 
+    if not api.find("/api/deviceProfiles", REMOTE_PROFILE):
+        api("POST", "/api/deviceProfile", {
+            "name": REMOTE_PROFILE, "type": "DEFAULT", "transportType": "DEFAULT", "provisionType": "DISABLED",
+            "profileData": {"configuration": {"type": "DEFAULT"}, "transportConfiguration": {"type": "DEFAULT"},
+                            "provisionConfiguration": {"type": "DISABLED"}, "alarms": None}})
+    gateway = api.find("/api/tenant/devices", GATEWAY) or api("POST", "/api/device", {
+        "name": GATEWAY, "label": "IoT Gateway trên PC", "additionalInfo": {"gateway": True}})
+
     print("[4/6] Attribute")
     for scope, values in (("SERVER_SCOPE", SERVER_ATTRIBUTES), ("SHARED_SCOPE", SHARED_ATTRIBUTES)):
         existing = {a["key"] for a in api("GET", f"/api/plugins/telemetry/DEVICE/{device_id}/values/attributes/{scope}")}
@@ -427,8 +450,9 @@ def main() -> int:
     if args.show_token:
         credentials = api("GET", f"/api/device/{device_id}/credentials")
         print("\nAccess token (không chia sẻ, không đưa lên GitHub):", credentials["credentialsId"])
+        print("Token của gateway:", api("GET", f"/api/device/{gateway['id']['id']}/credentials")["credentialsId"])
     else:
-        print(f"\nXong. Vào Devices > {DEVICE} > Copy access token để lấy token cho mạch.")
+        print(f"\nXong. Vào Devices > {DEVICE} > Copy access token để lấy token cho mạch (gateway: {GATEWAY}).")
     return 0
 
 

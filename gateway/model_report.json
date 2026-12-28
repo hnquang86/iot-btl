@@ -1,0 +1,31 @@
+{
+  "cua_so_huan_luyen": 27480,
+  "phien_that": 0,
+  "nguong": 0.5751,
+  "danh_gia_tren_du_lieu_mo_phong": {
+    "bình thường": {
+      "mau": 33800,
+      "bao_nham_phan_tram": 0.065
+    },
+    "nhảy vọt": {
+      "phien": 200,
+      "phat_hien_phan_tram": 100.0,
+      "tre_trung_vi_giay": 5.0
+    },
+    "kẹt giá trị": {
+      "phien": 200,
+      "phat_hien_phan_tram": 99.5,
+      "tre_trung_vi_giay": 50.0
+    },
+    "trôi dần": {
+      "phien": 200,
+      "phat_hien_phan_tram": 100.0,
+      "tre_trung_vi_giay": 15.0
+    },
+    "nóng cục bộ": {
+      "phien": 200,
+      "phat_hien_phan_tram": 100.0,
+      "tre_trung_vi_giay": 10.0
+    }
+  }
+}

@@ -1,7 +1,7 @@
 // Chạy mã CoreIOT và bộ điều khiển quạt THẬT của firmware trên máy tính với cảm biến MÔ PHỎNG.
 // Chỉ dùng để kiểm thử với server ThingsBoard/CoreIOT; số liệu tạo ra KHÔNG phải số liệu đo.
 //
-//   ./build.sh && ./sim <host> <token> <so_mau> <chu_ky_ms> [on_dinh|nong|mat_mang|mat_node|loi_cam_bien]
+//   ./build.sh && ./sim <host> <token> <so_mau> <chu_ky_ms> [on_dinh|nong|mat_mang|mat_node|loi_cam_bien|ket_cam_bien]
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <poll.h>
@@ -101,7 +101,7 @@ RemoteSnapshot EspNow_snapshot()
 
 int main(int argc, char **argv)
 {
-    if (argc < 5) { std::fprintf(stderr, "sim <host> <token> <so_mau> <chu_ky_ms> [on_dinh|nong|mat_mang|mat_node|loi_cam_bien]\n"); return 2; }
+    if (argc < 5) { std::fprintf(stderr, "sim <host> <token> <so_mau> <chu_ky_ms> [on_dinh|nong|mat_mang|mat_node|loi_cam_bien|ket_cam_bien]\n"); return 2; }
     signal(SIGPIPE, SIG_IGN);
     host = argv[1];
     token = argv[2];
@@ -127,6 +127,10 @@ int main(int argc, char **argv)
         h += ((fan_commanded_on() ? 68.0f : 74.0f) - h) * 0.03f;
         const float noise = 0.04f * std::sin(i * 1.7f);
         float rt = t + 0.6f, rh = h - 1.5f;
+        // Cảm biến của node từ xa treo ở giá trị cũ: vẫn gửi đều nên chỉ AI trên gateway nhận ra được.
+        static float stuckT = 0, stuckH = 0;
+        const bool stuck = scenario == "ket_cam_bien" && phase > 0.4f && phase < 0.75f;
+        if (!stuck) { stuckT = rt + noise; stuckH = rh; }
         if (scenario == "nong" && phase > 0.3f && phase < 0.65f) { rt = 34.5f; rh = 70.0f; }
         if (scenario == "mat_mang") {
             const bool up = !(phase > 0.3f && phase < 0.6f);
@@ -139,7 +143,7 @@ int main(int argc, char **argv)
             packet.bootId = 1;
             packet.seq = i;
             const bool nodeOff = scenario == "mat_node" && phase > 0.3f && phase < 0.75f;
-            espnow_proto::set_reading(packet, rt + noise, rh, true);
+            espnow_proto::set_reading(packet, stuck ? stuckT : rt + noise, stuck ? stuckH : rh, true);
             espnow_proto::seal(packet, espnow_proto::TYPE_SENSOR);
             if (!nodeOff && espnow_proto::parse(reinterpret_cast<uint8_t *>(&packet), sizeof(packet), espnow_proto::TYPE_SENSOR, parsed)) {
                 stats.accept(parsed.bootId, parsed.seq);
