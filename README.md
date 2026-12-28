@@ -81,7 +81,7 @@ do Văn Sang và Hồ Nhật Quảng cùng thực hiện trước đó (MIT Lice
 
 - **Đã có:** đọc cảm biến, LCD, điều khiển quạt, webserver nội bộ, mô hình TinyML và script huấn luyện.
 - **Bổ sung:** kết nối CoreIOT (MQTT, RPC, attribute, gửi bù), OTA qua CoreIOT, node cảm biến ESP-NOW,
-  IoT Gateway, RuleChain, dashboard, cảnh báo, công cụ thu dữ liệu và đo đạc. Phần này được viết với sự hỗ trợ của Claude (Anthropic).
+  IoT Gateway, RuleChain, dashboard, cảnh báo, công cụ thu dữ liệu và đo đạc.
 - **Loại bỏ:** server Node.js, PostgreSQL và Cloudflare của dự án gốc.
 - Thư viện TensorFlow Lite đi kèm được sửa hai chỗ để biên dịch với GCC 14
   (`flatbuffers/stl_emulation.h`, `micro/compatibility.h`).
