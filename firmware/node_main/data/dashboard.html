@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ESP32 IoT Dashboard</title>
+<link rel="stylesheet" href="./dashboard.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'" />
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">E</span>
+      <span class="brand-name">ESP32 IoT</span>
+    </div>
+    <nav class="nav" aria-label="Main navigation">
+      <a class="nav-item active" href="#dashboard" data-view="dashboard" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <div class="nav-group">
+      <button class="nav-item settings-parent" type="button" id="settingsNavBtn" aria-expanded="true" aria-controls="settingsSubnav">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span>Settings</span>
+      </button>
+        <div class="settings-subnav" id="settingsSubnav" aria-label="Settings">
+          <a class="nav-item nav-child" href="#settings/wifi" data-view="wifi">WiFi</a>
+          <a class="nav-item nav-child" href="#settings/fan" data-view="fan">Fan</a>
+          <a class="nav-item nav-child" href="#settings/tinyml" data-view="tinyml">TinyML</a>
+        </div>
+      </div>
+    </nav>
+  </aside>
+
+  <main class="content">
+    <header class="topbar">
+      <h1 id="pageTitle" tabindex="-1">Dashboard</h1>
+    </header>
+    <section id="dashboardView" class="app-view" aria-labelledby="pageTitle">
+    <section class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-icon icon-temp">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0Z"/></svg>
+          </div>
+          <div class="stat-label">Temperature</div>
+        </div>
+        <div class="stat-value" id="statTemp">--&deg;C</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-icon icon-humi">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69s-5 5.6-5 9.31a5 5 0 0 0 10 0c0-3.71-5-9.31-5-9.31Z"/></svg>
+          </div>
+          <div class="stat-label">Humidity</div>
+        </div>
+        <div class="stat-value" id="statHumi">--%</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-icon icon-soil">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c0-4 2-6 2-10"/><path d="M12 10c0-3-2-5-6-5 0 4 2 6 6 5Z"/><path d="M12 10c0-3 2-5 6-5 0 4-2 6-6 5Z"/></svg>
+          </div>
+          <div class="stat-label">Soil moisture</div>
+        </div>
+        <div class="stat-value val-soil" id="statSoil">--%</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-icon icon-time">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+          </div>
+          <div class="stat-label">Time</div>
+        </div>
+        <div class="stat-value" id="statTime">--:--:--</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-top">
+          <div class="stat-icon icon-score">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2 7 4-14 2 7h6"/></svg>
+          </div>
+          <div class="stat-label">Notification</div>
+        </div>
+        <div class="stat-sub unknown" id="statMessage">--</div>
+      </div>
+    </section>
+
+    <div class="charts-row">
+      <section class="card chart-card">
+        <div class="card-header">
+          <h2>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-9"/></svg>
+            Sensor Data Chart
+          </h2>
+          <span class="refresh-tag">Refresh: 5s</span>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><i style="background:var(--c-temp)"></i>Temperature (&deg;C)</span>
+          <span class="legend-item"><i style="background:var(--c-humi)"></i>Humidity (%)</span>
+          <span class="legend-item"><i style="background:var(--c-soil)"></i>Soil Moisture (%)</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="sensorChart"></canvas>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-7.5 7-12a7 7 0 1 0-14 0c0 4.5 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>
+            Current Location
+          </h2>
+        </div>
+        <div class="map-container">
+          <div id="map"></div>
+          <div id="apModeOverlay" class="ap-overlay" style="display: none;">The device is in AP Mode</div>
+        </div>
+      </section>
+    </div>
+
+    <p id="remoteNode" class="fan-config-help" role="status">Remote node (ESP-NOW): --</p>
+    <div class="controls-row">
+      <section class="control-row">
+        <span class="control-label">FAN</span>
+        <span class="badge badge-fan off" id="fanBadge">—</span>
+      </section>
+      <section class="control-row">
+        <span class="control-label">MODE</span>
+        <span class="badge badge-mode" id="modeBadge">—</span>
+      </section>
+    </div>
+    </section>
+    <section id="wifiView" class="app-view" aria-labelledby="pageTitle" hidden>
+      <section class="card wifi-settings-card" aria-labelledby="wifiTitle">
+        <div class="card-header">
+          <h2 id="wifiTitle">WiFi</h2>
+          <button id="wifiRefreshBtn" type="button" class="btn-toggle">Refresh list</button>
+        </div>
+        <div id="wifiListSection" aria-live="polite"></div>
+      <form id="wifiSettingsForm" class="wifi-settings-form">
+        <label for="wifiSsid">WiFi network name (SSID)</label>
+        <input type="text" id="wifiSsid" name="ssid">
+
+        <label for="wifiPass">WiFi password</label>
+        <div class="pwd-wrap">
+          <input type="password" id="wifiPass" name="password">
+          <button type="button" class="btn-eye" data-target="wifiPass" aria-label="Show or hide password">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+
+        <label for="serverUrl">CoreIOT server</label>
+        <input type="text" id="serverUrl" name="server" placeholder="app.coreiot.io" autocomplete="off">
+        <label for="coreiotToken">CoreIOT access token (leave empty to keep the saved token)</label>
+        <input type="password" id="coreiotToken" name="token" autocomplete="off">
+        <p id="coreiotStatus" class="fan-config-help" role="status">CoreIOT: --</p>
+
+        <button type="submit" class="btn-toggle">Save &amp; connect</button>
+      </form>
+        <p id="wifiSettingsMsg" class="settings-msg" role="status" aria-live="polite"></p>
+      </section>
+    </section>
+    <section id="fanView" class="app-view" aria-labelledby="pageTitle" hidden>
+    <div class="controls-row">
+      <section class="control-row">
+        <span class="control-label">Fan command</span>
+        <span class="badge badge-fan off" id="fanSettingsBadge">—</span>
+        <button class="btn-toggle" id="fanToggleBtn" disabled>Toggle ON/OFF</button>
+      </section>
+
+      <section class="control-row">
+        <label class="control-label" for="modeSelect">Mode</label>
+        <span class="badge badge-mode" id="modeSettingsBadge">—</span>
+        <select id="modeSelect" aria-describedby="modeHelp">
+          <option value="AUTO">AUTO · Saved thresholds</option>
+          <option value="SHADOW">SHADOW · Observe AI</option>
+          <option value="AI">AI · Experimental control</option>
+          <option value="MANUAL">MANUAL · Direct control</option>
+        </select>
+        <button class="btn-toggle" id="modeApplyBtn" disabled>Apply</button>
+      </section>
+    </div>
+    <p id="controlStatus" class="control-status" role="status" aria-live="polite"></p>
+    <p id="fanReason" class="fan-config-help">Waiting for controller status.</p>
+    <p id="modeHelp" class="fan-config-help">AUTO uses your saved thresholds. SHADOW uses the same thresholds and displays the model’s proposal. AI uses eligible proposals and falls back to the saved thresholds. Switch to MANUAL to toggle the fan yourself. AI and SHADOW require valid thresholds. The device starts in AUTO after each reboot. Automatic control normally holds each state for at least 10 seconds. A mode change switches the fan off. The displayed state is the GPIO command. Measuring fan speed requires independent feedback.</p>
+
+    <section class="card fan-config-card" aria-labelledby="fanConfigTitle">
+      <div class="card-header">
+        <h2 id="fanConfigTitle">Fan thresholds</h2>
+      </div>
+      <p class="fan-config-help">AUTO and SHADOW use your saved thresholds. To enable model-based decisions in AI, select OR and set the temperature ON/OFF thresholds to 30/28°C and humidity ON/OFF thresholds to 75/70% RH. With other settings, AI uses your threshold rules. <a href="#settings/tinyml" data-view="tinyml">View the TinyML forecast</a>.</p>
+      <form id="fanConfigForm">
+        <fieldset id="fanConfigFields" disabled>
+          <legend class="sr-only">Fan thresholds</legend>
+          <div class="fan-config-grid">
+            <label for="fanTemperatureOn">Temperature ON (&deg;C)
+              <input id="fanTemperatureOn" type="number" min="-40" max="80" step="any" required inputmode="decimal" />
+            </label>
+            <label for="fanTemperatureOff">Temperature OFF (&deg;C)
+              <input id="fanTemperatureOff" type="number" min="-40" max="80" step="any" required inputmode="decimal" />
+            </label>
+            <label for="fanHumidityOn">Air humidity ON (%)
+              <input id="fanHumidityOn" type="number" min="0" max="100" step="any" required inputmode="decimal" />
+            </label>
+            <label for="fanHumidityOff">Air humidity OFF (%)
+              <input id="fanHumidityOff" type="number" min="0" max="100" step="any" required inputmode="decimal" />
+            </label>
+          </div>
+          <label class="fan-logic-label" for="fanActivationLogic">Switch ON when
+            <select id="fanActivationLogic" aria-describedby="fanLogicDescription">
+              <option value="any">Temperature OR humidity reaches its ON threshold</option>
+              <option value="all">Temperature AND humidity reach their ON thresholds</option>
+            </select>
+          </label>
+          <p id="fanLogicDescription" class="fan-config-help">Switch ON when either reading reaches or exceeds its ON threshold. Switch OFF when both readings reach or fall below their OFF thresholds. Otherwise keep the current state.</p>
+          <button class="btn-toggle" id="fanConfigSaveBtn" type="submit">Save fan settings</button>
+        </fieldset>
+      </form>
+      <p id="fanConfigStatus" class="settings-msg" role="status" aria-live="polite">Loading fan settings...</p>
+      <p class="fan-config-help">AUTO keeps the fan OFF until you save valid thresholds. Invalid or stale DHT20 readings also switch the fan OFF in AUTO. The device keeps its saved settings after a restart.</p>
+    </section>
+    </section>
+    <section id="tinymlView" class="app-view" aria-labelledby="pageTitle" hidden>
+    <section class="card ai-card" aria-labelledby="aiTitle">
+      <div class="card-header">
+        <h2 id="aiTitle">TinyML (INT8) · Fan control forecast</h2>
+        <span id="aiStatus" class="ai-status" role="status">Loading</span>
+      </div>
+      <div class="ai-grid">
+        <div><span class="ai-label">30-second forecast</span><strong id="aiProposal">—</strong></div>
+        <div><span class="ai-label">Current threshold rule (reference settings)</span><strong id="aiTeacher">—</strong></div>
+        <div><span class="ai-label">Current GPIO10 command</span><strong id="aiRelay">—</strong></div>
+      </div>
+      <p id="aiDecision" class="ai-detail">Waiting for a control decision.</p>
+      <p id="aiReadings" class="ai-detail">DHT20 · —</p>
+      <p id="aiTrend" class="ai-detail">Rolling-window trend · —</p>
+      <p id="aiProbabilities" class="ai-detail">Softmax INT8 OFF / HOLD / ON: —</p>
+      <p id="aiAgreement" class="ai-detail">Waiting for comparison samples.</p>
+      <p id="aiSample" class="ai-detail">Waiting for inference results.</p>
+      <p id="aiModel" class="ai-detail">Model · —</p>
+      <details class="ai-explainer">
+        <summary>How to read the forecast and the controller’s decision</summary>
+        <p>The DHT20 takes a sample every 5 seconds. The firmware uses seven consecutive samples (about 30 seconds) to calculate trend slopes, the most recent rate of change, and variation around the trend. The INT8 model combines these features with the current temperature, humidity and GPIO command to propose an action 30 seconds ahead.</p>
+        <p>The reference rule uses OR logic with 30/28°C and 75/70% RH as its ON/OFF thresholds. HOLD keeps the previous command. In SHADOW, compare the model’s proposal with the GPIO command from your saved thresholds. The agreement figure counts how often the model and the current reference rule propose the same action.</p>
+        <p>In AI, an ON proposal with a score of at least 0.80 can start the fan early within the hysteresis band. The controller enforces the ON/OFF thresholds and 10-second minimum dwell time. It uses the threshold rules while collecting samples, after a model error, for readings outside the model’s range, or when the saved thresholds differ from the reference settings. An invalid or stale DHT20 reading switches GPIO10 OFF as soon as the controller detects it.</p>
+      </details>
+    </section>
+
+    </section>
+  </main>
+</div>
+
+<script>
+(function() {
+  function loadScript(src, timeoutMs) {
+    return new Promise(function(resolve) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      var timer = setTimeout(function() {
+        s.onload = s.onerror = null;
+        resolve(false);
+      }, timeoutMs);
+      s.onload = function() { clearTimeout(timer); resolve(true); };
+      s.onerror = function() { clearTimeout(timer); resolve(false); };
+      document.head.appendChild(s);
+    });
+  }
+
+  // Load Chart.js and Leaflet with a 1.5-second timeout; use the canvas fallback if Chart.js is unavailable.
+  Promise.all([
+    loadScript('https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js', 1500),
+    loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 1500)
+  ]).then(function() {
+    var mainScript = document.createElement('script');
+    mainScript.src = './dashboard.js';
+    document.body.appendChild(mainScript);
+  });
+})();
+</script>
+<script>
+(function () {
+  var EYE_SHOW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_HIDE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  document.querySelectorAll('.btn-eye').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var input = document.getElementById(btn.getAttribute('data-target'));
+      if (!input) return;
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.innerHTML = show ? EYE_HIDE : EYE_SHOW;
+    });
+  });
+})();
+</script>
+</body>
+</html>

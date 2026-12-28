@@ -1,0 +1,418 @@
+{
+  "ruleChain": {
+    "name": "IOT-ENV RuleChain",
+    "type": "CORE",
+    "firstRuleNodeId": null,
+    "root": false,
+    "debugMode": false,
+    "configuration": null,
+    "additionalInfo": {
+      "description": "BTL IoT"
+    }
+  },
+  "metadata": {
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbMsgTypeSwitchNode",
+        "name": "Phân loại bản tin",
+        "configuration": {
+          "version": 0
+        },
+        "additionalInfo": {
+          "layoutX": 78,
+          "layoutY": 300,
+          "description": ""
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
+        "name": "Lưu telemetry",
+        "configuration": {
+          "defaultTTL": 0,
+          "useServerTs": false,
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          }
+        },
+        "additionalInfo": {
+          "layoutX": 468,
+          "layoutY": 60,
+          "description": ""
+        },
+        "configurationVersion": 1
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
+        "name": "Lưu attribute",
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "scope": "CLIENT_SCOPE",
+          "notifyDevice": false,
+          "sendAttributesUpdatedNotification": false,
+          "updateAttributesOnlyOnValueChange": true
+        },
+        "additionalInfo": {
+          "layoutX": 468,
+          "layoutY": 130,
+          "description": ""
+        },
+        "configurationVersion": 3
+      },
+      {
+        "type": "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode",
+        "name": "Gửi lệnh xuống thiết bị",
+        "configuration": {
+          "timeoutInSeconds": 60
+        },
+        "additionalInfo": {
+          "layoutX": 2145,
+          "layoutY": 300,
+          "description": "Lệnh từ dashboard và từ RuleChain"
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Dữ liệu còn mới?",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return new Date().getTime() - parseInt(metadata.ts) < 60000;",
+          "tbelScript": "var ts = parseLong(metadata.ts);\nreturn new Date().getTime() - ts < 60000;"
+        },
+        "additionalInfo": {
+          "layoutX": 468,
+          "layoutY": 300,
+          "description": "Bỏ qua dữ liệu gửi bù"
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Có nhiệt độ, độ ẩm?",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return (msg.temperature != null && msg.humidity != null) || (msg.remote_temperature != null && msg.remote_humidity != null);",
+          "tbelScript": "return (msg.temperature != null && msg.humidity != null) || (msg.remote_temperature != null && msg.remote_humidity != null);"
+        },
+        "additionalInfo": {
+          "layoutX": 741,
+          "layoutY": 300,
+          "description": ""
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.metadata.TbGetAttributesNode",
+        "name": "Đọc ngưỡng",
+        "configuration": {
+          "fetchTo": "METADATA",
+          "clientAttributeNames": [],
+          "sharedAttributeNames": [],
+          "serverAttributeNames": [
+            "hi_on",
+            "hi_off",
+            "auto_vent"
+          ],
+          "latestTsKeyNames": [],
+          "tellFailureIfAbsent": false,
+          "getLatestValueWithTs": false
+        },
+        "additionalInfo": {
+          "layoutX": 1014,
+          "layoutY": 300,
+          "description": "hi_on, hi_off, auto_vent (server attribute)"
+        },
+        "configurationVersion": 1
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Tính chỉ số nóng",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "function heatIndex(tc, rh) {\n  var t = tc * 1.8 + 32;\n  var simple = 0.5 * (t + 61.0 + (t - 68.0) * 1.2 + rh * 0.094);\n  if ((simple + t) / 2.0 < 80) { return (simple - 32) / 1.8; }\n  var hi = -42.379 + 2.04901523 * t + 10.14333127 * rh - 0.22475541 * t * rh\n    - 0.00683783 * t * t - 0.05481717 * rh * rh + 0.00122874 * t * t * rh\n    + 0.00085282 * t * rh * rh - 0.00000199 * t * t * rh * rh;\n  if (rh < 13 && t >= 80 && t <= 112) {\n    hi = hi - ((13 - rh) / 4.0) * Math.sqrt((17 - Math.abs(t - 95)) / 17.0);\n  }\n  if (rh > 85 && t >= 80 && t <= 87) {\n    hi = hi + ((rh - 85) / 10.0) * ((87 - t) / 5.0);\n  }\n  return (hi - 32) / 1.8;\n}\nvar out = {};\nvar best = -100;\nvar zone = \"\";\nif (msg.temperature != null && msg.humidity != null) {\n  var a = Math.round(heatIndex(msg.temperature, msg.humidity) * 10) / 10.0;\n  out.heat_index_main = a;\n  best = a;\n  zone = \"Node trung tâm\";\n}\nif (msg.remote_temperature != null && msg.remote_humidity != null) {\n  var b = Math.round(heatIndex(msg.remote_temperature, msg.remote_humidity) * 10) / 10.0;\n  out.heat_index_remote = b;\n  if (b > best) { best = b; zone = \"Node từ xa\"; }\n}\nout.heat_index = best;\nout.hot_zone = zone;\nmetadata.fan_on = \"\" + msg.fan_on;\nmetadata.cloud_vent = \"\" + msg.cloud_vent;\nreturn {msg: out, metadata: metadata, msgType: msgType};",
+          "tbelScript": "function heatIndex(tc, rh) {\n  var t = tc * 1.8 + 32;\n  var simple = 0.5 * (t + 61.0 + (t - 68.0) * 1.2 + rh * 0.094);\n  if ((simple + t) / 2.0 < 80) { return (simple - 32) / 1.8; }\n  var hi = -42.379 + 2.04901523 * t + 10.14333127 * rh - 0.22475541 * t * rh\n    - 0.00683783 * t * t - 0.05481717 * rh * rh + 0.00122874 * t * t * rh\n    + 0.00085282 * t * rh * rh - 0.00000199 * t * t * rh * rh;\n  if (rh < 13 && t >= 80 && t <= 112) {\n    hi = hi - ((13 - rh) / 4.0) * Math.sqrt((17 - Math.abs(t - 95)) / 17.0);\n  }\n  if (rh > 85 && t >= 80 && t <= 87) {\n    hi = hi + ((rh - 85) / 10.0) * ((87 - t) / 5.0);\n  }\n  return (hi - 32) / 1.8;\n}\nvar out = {};\nvar best = -100;\nvar zone = \"\";\nif (msg.temperature != null && msg.humidity != null) {\n  var a = Math.round(heatIndex(msg.temperature, msg.humidity) * 10) / 10.0;\n  out.heat_index_main = a;\n  best = a;\n  zone = \"Node trung tâm\";\n}\nif (msg.remote_temperature != null && msg.remote_humidity != null) {\n  var b = Math.round(heatIndex(msg.remote_temperature, msg.remote_humidity) * 10) / 10.0;\n  out.heat_index_remote = b;\n  if (b > best) { best = b; zone = \"Node từ xa\"; }\n}\nout.heat_index = best;\nout.hot_zone = zone;\nmetadata.fan_on = \"\" + msg.fan_on;\nmetadata.cloud_vent = \"\" + msg.cloud_vent;\nreturn {msg: out, metadata: metadata, msgType: msgType};"
+        },
+        "additionalInfo": {
+          "layoutX": 1287,
+          "layoutY": 300,
+          "description": "Heat index của NWS cho cả hai node"
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
+        "name": "Lưu chỉ số nóng",
+        "configuration": {
+          "defaultTTL": 0,
+          "useServerTs": false,
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          }
+        },
+        "additionalInfo": {
+          "layoutX": 1287,
+          "layoutY": 420,
+          "description": ""
+        },
+        "configurationVersion": 1
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsSwitchNode",
+        "name": "So ngưỡng có trễ",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "var on = metadata.ss_hi_on == null ? 41 : parseFloat(metadata.ss_hi_on);\nvar off = metadata.ss_hi_off == null ? 39 : parseFloat(metadata.ss_hi_off);\nif (msg.heat_index >= on) { return ['Nóng']; }\nif (msg.heat_index <= off) { return ['An toàn']; }\nreturn ['Vùng trễ'];",
+          "tbelScript": "var on = metadata.ss_hi_on == null ? 41 : parseFloat(metadata.ss_hi_on);\nvar off = metadata.ss_hi_off == null ? 39 : parseFloat(metadata.ss_hi_off);\nif (msg.heat_index >= on) { return ['Nóng']; }\nif (msg.heat_index <= off) { return ['An toàn']; }\nreturn ['Vùng trễ'];"
+        },
+        "additionalInfo": {
+          "layoutX": 1560,
+          "layoutY": 300,
+          "description": ""
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
+        "name": "Tạo cảnh báo nóng",
+        "configuration": {
+          "alarmType": "Chỉ số nóng vượt ngưỡng",
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "return {heat_index: msg.heat_index, hot_zone: msg.hot_zone};",
+          "alarmDetailsBuildTbel": "return {heat_index: msg.heat_index, hot_zone: msg.hot_zone};",
+          "severity": "CRITICAL",
+          "propagate": false,
+          "propagateToOwner": false,
+          "propagateToTenant": false,
+          "useMessageAlarmData": false,
+          "overwriteAlarmDetails": false,
+          "dynamicSeverity": false,
+          "relationTypes": []
+        },
+        "additionalInfo": {
+          "layoutX": 1846,
+          "layoutY": 60,
+          "description": ""
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Quạt đang tắt?",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return metadata.ss_auto_vent != 'false' && metadata.fan_on == 'false';",
+          "tbelScript": "return metadata.ss_auto_vent != 'false' && metadata.fan_on == 'false';"
+        },
+        "additionalInfo": {
+          "layoutX": 1846,
+          "layoutY": 180,
+          "description": ""
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Lệnh bật thông gió",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: {method: 'setCloudVent', params: {on: true}}, metadata: metadata, msgType: 'RPC_CALL_FROM_SERVER_TO_DEVICE'};",
+          "tbelScript": "return {msg: {method: 'setCloudVent', params: {on: true}}, metadata: metadata, msgType: 'RPC_CALL_FROM_SERVER_TO_DEVICE'};"
+        },
+        "additionalInfo": {
+          "layoutX": 2145,
+          "layoutY": 180,
+          "description": ""
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbClearAlarmNode",
+        "name": "Xóa cảnh báo nóng",
+        "configuration": {
+          "alarmType": "Chỉ số nóng vượt ngưỡng",
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "return {heat_index: msg.heat_index, hot_zone: msg.hot_zone};",
+          "alarmDetailsBuildTbel": "return {heat_index: msg.heat_index, hot_zone: msg.hot_zone};"
+        },
+        "additionalInfo": {
+          "layoutX": 1846,
+          "layoutY": 540,
+          "description": ""
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Đang thông gió theo server?",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return metadata.cloud_vent == 'true';",
+          "tbelScript": "return metadata.cloud_vent == 'true';"
+        },
+        "additionalInfo": {
+          "layoutX": 1846,
+          "layoutY": 420,
+          "description": ""
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Lệnh dừng thông gió",
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: {method: 'setCloudVent', params: {on: false}}, metadata: metadata, msgType: 'RPC_CALL_FROM_SERVER_TO_DEVICE'};",
+          "tbelScript": "return {msg: {method: 'setCloudVent', params: {on: false}}, metadata: metadata, msgType: 'RPC_CALL_FROM_SERVER_TO_DEVICE'};"
+        },
+        "additionalInfo": {
+          "layoutX": 2145,
+          "layoutY": 420,
+          "description": ""
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
+        "name": "Cảnh báo mất kết nối",
+        "configuration": {
+          "alarmType": "Thiết bị mất kết nối",
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "return {};",
+          "alarmDetailsBuildTbel": "return {};",
+          "severity": "MAJOR",
+          "propagate": false,
+          "propagateToOwner": false,
+          "propagateToTenant": false,
+          "useMessageAlarmData": false,
+          "overwriteAlarmDetails": false,
+          "dynamicSeverity": false,
+          "relationTypes": []
+        },
+        "additionalInfo": {
+          "layoutX": 468,
+          "layoutY": 480,
+          "description": ""
+        },
+        "configurationVersion": 0
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbClearAlarmNode",
+        "name": "Xóa cảnh báo mất kết nối",
+        "configuration": {
+          "alarmType": "Thiết bị mất kết nối",
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "return {};",
+          "alarmDetailsBuildTbel": "return {};"
+        },
+        "additionalInfo": {
+          "layoutX": 468,
+          "layoutY": 560,
+          "description": ""
+        },
+        "configurationVersion": 0
+      }
+    ],
+    "connections": [
+      {
+        "fromIndex": 0,
+        "toIndex": 1,
+        "type": "Post telemetry"
+      },
+      {
+        "fromIndex": 0,
+        "toIndex": 2,
+        "type": "Post attributes"
+      },
+      {
+        "fromIndex": 0,
+        "toIndex": 3,
+        "type": "RPC Request to Device"
+      },
+      {
+        "fromIndex": 0,
+        "toIndex": 4,
+        "type": "Post telemetry"
+      },
+      {
+        "fromIndex": 0,
+        "toIndex": 16,
+        "type": "Inactivity Event"
+      },
+      {
+        "fromIndex": 0,
+        "toIndex": 17,
+        "type": "Activity Event"
+      },
+      {
+        "fromIndex": 4,
+        "toIndex": 5,
+        "type": "True"
+      },
+      {
+        "fromIndex": 5,
+        "toIndex": 6,
+        "type": "True"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 7,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 7,
+        "toIndex": 8,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 7,
+        "toIndex": 9,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 9,
+        "toIndex": 10,
+        "type": "Nóng"
+      },
+      {
+        "fromIndex": 9,
+        "toIndex": 11,
+        "type": "Nóng"
+      },
+      {
+        "fromIndex": 11,
+        "toIndex": 12,
+        "type": "True"
+      },
+      {
+        "fromIndex": 12,
+        "toIndex": 3,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 9,
+        "toIndex": 13,
+        "type": "An toàn"
+      },
+      {
+        "fromIndex": 9,
+        "toIndex": 14,
+        "type": "An toàn"
+      },
+      {
+        "fromIndex": 14,
+        "toIndex": 15,
+        "type": "True"
+      },
+      {
+        "fromIndex": 15,
+        "toIndex": 3,
+        "type": "Success"
+      }
+    ],
+    "ruleChainConnections": null
+  }
+}

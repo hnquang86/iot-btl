@@ -1,0 +1,565 @@
+:root {
+  --bg: #0b1220;
+  --sidebar: #0d1526;
+  --card: #131c30;
+  --card-soft: #111a2c;
+  --border: rgba(255, 255, 255, 0.06);
+  --text: #eef1f8;
+  --text-muted: #828ba3;
+
+  --accent: #3b6df0;
+  --accent-soft: rgba(59, 109, 240, 0.16);
+
+  --green: #2ecc71;
+  --green-soft: rgba(46, 204, 113, 0.16);
+  --orange: #f5a524;
+  --orange-soft: rgba(245, 165, 36, 0.16);
+  --red: #ef4444;
+  --purple: #b06af7;
+  --purple-soft: rgba(176, 106, 247, 0.18);
+  --blue: #4aa3ff;
+  --blue-soft: rgba(74, 163, 255, 0.16);
+
+  --c-temp: #f5a524;
+  --c-humi: #4aa3ff;
+  --c-soil: #2ecc71;
+
+  --radius: 16px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: var(--sidebar);
+  border-right: 1px solid var(--border);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+}
+
+.brand-name {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.nav-item svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.nav-item.active {
+  background: var(--accent-soft);
+  color: #fff;
+  border: 1px solid rgba(59, 109, 240, 0.35);
+}
+
+.nav-item:not(.active):hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+}
+
+/* ---------- Content ---------- */
+.content {
+  flex: 1;
+  padding: 24px 28px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 980px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---------- Stat cards ---------- */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stat-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stat-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.stat-icon svg { width: 16px; height: 16px; }
+
+.icon-temp { background: var(--orange-soft); color: var(--orange); }
+.icon-humi { background: var(--blue-soft); color: var(--blue); }
+.icon-soil { background: var(--green-soft); color: var(--green); }
+.val-soil { color: var(--c-soil); }
+.icon-time { background: var(--purple-soft); color: var(--purple); }
+.icon-score { background: var(--purple-soft); color: var(--purple); }
+
+.stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.stat-value {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.stat-sub {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--green);
+}
+.stat-sub.unknown { color: var(--text-muted); }
+.stat-sub.warning { color: var(--orange); }
+.stat-sub.critical { color: var(--red); }
+.stat-sub.normal { color: var(--green); }
+
+.val-normal   { color: var(--green); }
+.val-warning  { color: var(--orange); }
+.val-critical { color: var(--red); }
+
+/* ---------- Cards (chart / map) ---------- */
+.charts-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.card-header h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-header h2 svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.refresh-tag {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-item i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.chart-wrap {
+  height: 220px;
+  position: relative;
+}
+
+/* Update the Map Container to support the AP Mode layer */
+.map-container {
+  height: 245px;
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+#map {
+  height: 100%;
+  width: 100%;
+}
+
+.ap-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(19, 28, 48, 0.9);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--orange);
+}
+
+/* ---------- Control rows (Fan / Mode) ---------- */
+.controls-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.control-row {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.control-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.badge-fan,
+.badge-mode {
+  padding: 5px 18px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.badge-fan.on { background: var(--green-soft); color: var(--green); }
+.badge-fan.off { background: rgba(255,255,255,0.06); color: var(--text-muted); }
+
+.badge-mode.manual { background: var(--orange-soft); color: var(--orange); }
+.badge-mode.auto { background: var(--blue-soft); color: var(--blue); }
+
+.btn-toggle {
+  background: var(--accent);
+  border: none;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.btn-toggle:hover { background: #4f7df5; }
+.btn-toggle:active { transform: translateY(1px); }
+.btn-toggle:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.control-status {
+  margin: 8px 0 0;
+  min-height: 1.25em;
+  font-size: 13px;
+  color: var(--red);
+}
+.control-status:empty { display: none; }
+
+/* ---------- Fan AUTO settings ---------- */
+.fan-config-help {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.fan-config-card fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.fan-config-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.fan-config-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.fan-config-card input,
+.fan-config-card select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card-soft);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.fan-logic-label { margin-bottom: 10px; }
+.fan-config-card .settings-msg { min-height: 1.4em; }
+.fan-config-card .settings-msg.error { color: var(--red); }
+.fan-config-card .settings-msg.success { color: var(--green); }
+.fan-config-card > .fan-config-help:last-child { margin-bottom: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.ai-card { padding: 20px; }
+.ai-card .card-header { flex-wrap: wrap; gap: 10px; }
+.ai-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
+.ai-grid > div { min-width: 0; }
+.ai-label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+.ai-grid strong { font-size: 18px; }
+.ai-status { border-radius: 20px; padding: 5px 10px; font-size: 12px; color: var(--text-muted); background: var(--card-soft); }
+.ai-status.ready { color: var(--green); }
+.ai-status.pending { color: var(--orange); }
+.ai-detail, .ai-explainer { color: var(--text-muted); font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
+.ai-detail { margin: 6px 0; }
+.ai-explainer { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+.ai-explainer summary { color: var(--text); cursor: pointer; }
+.ai-explainer p { margin: 10px 0 0; }
+#fanView .control-row { flex-wrap: wrap; gap: 10px; }
+#modeSelect { min-width: 0; max-width: 100%; flex: 1 1 180px; padding: 9px; color: var(--text); background: var(--card-soft); border: 1px solid var(--border); border-radius: 8px; }
+.badge-mode.ai { color: var(--c-humi); }
+.badge-mode.shadow { color: var(--c-temp); }
+@media (max-width: 720px) {
+  .ai-grid { grid-template-columns: 1fr; gap: 14px; }
+  .ai-grid strong { font-size: 16px; }
+  #modeSelect { font-size: 16px; }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 880px) {
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .charts-row { grid-template-columns: 1fr; }
+  .controls-row { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 720px) {
+  .app { flex-direction: column; }
+  .sidebar {
+    width: 100%;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .topbar h1 { overflow-wrap: anywhere; }
+  .content { padding: 18px; }
+}
+
+/* ---------- WiFi settings form ---------- */
+.wifi-settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wifi-settings-form label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.wifi-settings-form input {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card-soft);
+  color: var(--text);
+  font-size: 14px;
+}
+
+/* ── Password show/hide wrapper ── */
+.pwd-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pwd-wrap input {
+  width: 100%;
+  padding-right: 36px;
+}
+
+.btn-eye {
+  position: absolute;
+  right: 9px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  line-height: 1;
+  transition: color 0.15s;
+}
+
+.btn-eye:hover { color: var(--text); }
+.btn-eye svg { width: 15px; height: 15px; }
+
+.settings-msg {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ─── Responsive: phone / tablet / touch ─── */
+.content { min-width: 0; }
+.charts-row > * { min-width: 0; }
+
+/* Reduce the column count on landscape tablets to keep cards wide enough. */
+@media (min-width: 881px) and (max-width: 1100px) {
+  .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+
+@media (pointer: coarse) {
+  .btn-toggle { min-height: 40px; }
+}
+
+/* Compact typography and single-column form grid on narrow phones. */
+@media (max-width: 480px) {
+  .brand-name { display: none; }
+  .nav-item { padding: 10px; }
+  .stat-value, .stat-sub { font-size: 18px; }
+  .fan-config-grid { grid-template-columns: 1fr; }
+  .fan-config-card input, .fan-config-card select { font-size: 16px; }
+}
+
+/* ---------- Persistent views and nested Settings navigation ---------- */
+[hidden] { display: none !important; }
+.app-view { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.nav-group { min-width: 0; }
+.settings-parent { width: 100%; border: 0; background: transparent; text-align: left; font-family: inherit; cursor: pointer; }
+.settings-parent::after { content: "▾"; margin-left: auto; }
+.settings-parent[aria-expanded="false"]::after { content: "▸"; }
+.settings-subnav { display: flex; flex-direction: column; gap: 3px; margin: 5px 0 8px 20px; border-left: 1px solid var(--border); padding-left: 8px; }
+.nav-child { font-size: 13px; padding: 9px 10px; }
+.nav-item:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.app-view a { color: var(--blue); }
+.wifi-settings-card { width: 100%; max-width: 680px; }
+.wifi-settings-card .card-header { gap: 14px; flex-wrap: wrap; }
+#wifiListSection { margin: 12px 0 20px; color: var(--text-muted); font-size: 13px; }
+#wifiListSection h3 { font-size: 13px; margin: 0 0 8px; }
+.wifi-network-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.wifi-network-row span { min-width: 0; overflow-wrap: anywhere; }
+.wifi-network-row button { flex-shrink: 0; }
+.wifi-settings-form input { min-width: 0; width: 100%; }

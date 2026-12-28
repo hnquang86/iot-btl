@@ -1,0 +1,11 @@
+.pio/
+.vscode/
+.venv/
+__pycache__/
+firmware/node_main/include/secrets.h
+*.bin
+ai/data/
+ai/candidate/
+tools/ket_qua/
+firmware/test/host/obj/
+firmware/test/host/sim-*

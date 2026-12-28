@@ -1,0 +1,5 @@
+# Python 3.12+. Chỉ cần khi huấn luyện lại mô hình.
+numpy==2.5.4
+tensorflow-cpu==2.21.0
+# Pin the converter-facing Keras version used for the shipped model.
+keras==3.15.1
